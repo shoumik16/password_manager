@@ -1,48 +1,124 @@
+
 import {
-  createBrowserRouter,
-  createRoutesFromElements,
+  BrowserRouter,
+  Routes,
   Route,
-  RouterProvider,
+  Navigate
 } from "react-router-dom";
-import Xc from "./pages/Xc";
-import RootLayout from "./layout/RootLayout";
-import Home from "./pages/Home";
-import About from "./pages/About";
-import Contact from "./pages/Contact";
-import NotFound from "./pages/NotFound";
-import Todos from "./pages/Todos";
-import AddTodo from "./pages/AddTodo";
-import Ex from "./pages/Ex";
-import PasswordManager from "./pages/PasswordManager";
-function App() {
 
+import {
+  AuthProvider,
+  useAuth
+} from "./context/AuthContext";
 
-  const router = createBrowserRouter(
-    createRoutesFromElements(
-      <>
-       <Route path="/" element={<RootLayout />}>
-        <Route index element={<Home />} />
-        <Route path="about" element={<About />} />
-         <Route path="pm" element={<PasswordManager />} />
-        <Route path="contact" element={<Contact />} />
-        <Route path="todos" element={<Todos />}>
+import Register from "./pages/Register";
+import Login from "./pages/Login";
+import VaultEntry from "./pages/VaultEntry";
+import AdminDashboard from "./pages/AdminDashboard";
 
-          <Route path="addTodo" element={<AddTodo />} />
-        </Route>
-        <Route path="todos/ex" element={<Ex />}> </Route>
-        <Route path="*" element={<NotFound />} />
-      </Route>
-      <Route path="/xxx" element={<Xc />}> 
+import ProtectedRoute from "./components/ProtectedRoute";
+import "./utils/testCrypto";
 
-      </Route>
-      </>
-     
-   
-    )
+function AppRoutes() {
+
+  const { user } = useAuth();
+
+  return (
+    <Routes>
+
+      {/* Registration */}
+      <Route
+        path="/register"
+        element={
+          user
+            ? <Navigate to="/vault" replace />
+            : <Register />
+        }
+      />
+
+      {/* Login */}
+      <Route
+        path="/login"
+        element={
+          user
+            ? <Navigate
+                to={user.role === "admin" ? "/admin" : "/vault"}
+                replace
+              />
+            : <Login />
+        }
+      />
+
+      {/* Vault entry */}
+      <Route
+        path="/vault"
+        element={
+          <ProtectedRoute>
+            <VaultEntry />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Admin dashboard */}
+      <Route
+        path="/admin"
+        element={
+          <ProtectedRoute adminOnly>
+            <AdminDashboard />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Homepage */}
+      <Route
+        path="/"
+        element={
+          <Navigate
+            to={
+              user
+                ? user.role === "admin"
+                  ? "/admin"
+                  : "/vault"
+                : "/login"
+            }
+            replace
+          />
+        }
+      />
+
+      {/* Unknown routes */}
+      <Route
+        path="*"
+        element={
+          <Navigate
+            to={
+              user
+                ? user.role === "admin"
+                  ? "/admin"
+                  : "/vault"
+                : "/login"
+            }
+            replace
+          />
+        }
+      />
+
+    </Routes>
   );
-
-
-  return <RouterProvider router={router} />;
 }
 
-export default App;
+
+export default function App() {
+
+  return (
+    <BrowserRouter>
+
+      <AuthProvider>
+
+        <AppRoutes />
+
+      </AuthProvider>
+
+    </BrowserRouter>
+  );
+}
